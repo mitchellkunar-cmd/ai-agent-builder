@@ -1,0 +1,234 @@
+@import "tailwindcss";
+
+/* -------------------------------------------------------------------------
+ * Design system
+ *
+ * Workspace (default) = navy-tinted dark, built on a brand navy
+ *   (#002661) and primary blue (#00509d). Rust accent (#b84f3c) reserved
+ *   for primary actions, matching the button styling.
+ *
+ * Entry pages opt into .theme-light — a marketing look: white
+ *   surfaces, navy headings, blue links, rust CTAs.
+ * ----------------------------------------------------------------------- */
+
+@theme {
+  /* === Workspace: navy-tinted dark === */
+  --color-surface-950: #08101F;
+  --color-surface-900: #0F1A30;
+  --color-surface-800: #18243E;
+  --color-surface-700: #253255;
+
+  /* Text */
+  --color-text-primary: #F5F7FA;
+  --color-text-secondary: #C3CBD9;
+  --color-text-muted: #8692AB;
+  --color-text-faint: #5F6B85;
+
+  /* Brand — primary blue */
+  --color-brand: #00509D;
+  --color-brand-hover: #1A6BB8;
+  --color-brand-subtle: rgba(0, 80, 157, 0.14);
+  --color-brand-deep: #002661;
+
+  /* Accent — rust, reserved for primary actions */
+  --color-accent: #B84F3C;
+  --color-accent-hover: #9C4032;
+  --color-accent-subtle: rgba(184, 79, 60, 0.14);
+
+  /* Borders */
+  --color-border: #1F2C48;
+  --color-border-subtle: #152039;
+  --color-border-strong: #2D3E63;
+
+  /* Semantic */
+  --color-error: #E05D5D;
+  --color-success: #3FB57A;
+  --color-warning: #E8A33D;
+  --color-info: #00509D;
+
+  /* Radius — 5px for buttons; keep restraint */
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+
+  /* Type scale */
+  --text-xs: 0.7rem;
+  --text-sm: 0.8rem;
+  --text-base: 0.925rem;
+
+  /* Inter. Tabular lining figures for numeric UI. */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
+
+  /* Elevation — subtle, deep-blue tinted */
+  --shadow-sm: 0 1px 2px rgba(0, 12, 30, 0.35);
+  --shadow-md: 0 6px 16px -4px rgba(0, 12, 30, 0.55);
+  --shadow-lg: 0 18px 40px -12px rgba(0, 12, 30, 0.7);
+}
+
+body {
+  background: var(--color-surface-950);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  font-feature-settings: "cv11", "ss01", "ss03";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle navy texture on the workspace — imperceptible gradient + grain */
+body:not(.theme-light) {
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(0, 80, 157, 0.10), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(0, 38, 97, 0.18), transparent 50%),
+    var(--color-surface-950);
+  background-attachment: fixed;
+}
+
+/* -------------------------------------------------------------------------
+ * Light theme — marketing pages (login, sessions)
+ * ----------------------------------------------------------------------- */
+.theme-light {
+  --color-surface-950: #FFFFFF;        /* page */
+  --color-surface-900: #F4F5F6;        /* raised card */
+  --color-surface-800: #E8EBED;        /* hovered / divider strong */
+  --color-surface-700: #D8DDE3;
+
+  --color-text-primary: #002661;       /* headings navy */
+  --color-text-secondary: #28292A;
+  --color-text-muted: #5E7086;
+  --color-text-faint: #828487;
+
+  --color-brand: #00509D;
+  --color-brand-hover: #002661;
+  --color-brand-subtle: rgba(0, 80, 157, 0.08);
+  --color-brand-deep: #002661;
+
+  --color-accent: #B84F3C;
+  --color-accent-hover: #9C4032;
+  --color-accent-subtle: rgba(184, 79, 60, 0.08);
+
+  --color-border: #E8EBED;
+  --color-border-subtle: #F0F2F4;
+  --color-border-strong: #D8DDE3;
+
+  --color-error: #C0392B;
+  --color-success: #1F7A44;
+  --color-warning: #C87E00;
+  --color-info: #00509D;
+
+  background: var(--color-surface-950);
+  color: var(--color-text-secondary);
+}
+
+.theme-light body,
+body.theme-light {
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(0, 80, 157, 0.06), transparent 45%),
+    radial-gradient(ellipse at 100% 0%, rgba(184, 79, 60, 0.04), transparent 45%),
+    #FFFFFF;
+  background-attachment: fixed;
+}
+
+/* -------------------------------------------------------------------------
+ * Scrollbar — navy-aware
+ * ----------------------------------------------------------------------- */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--color-text-faint); }
+
+/* Selection */
+::selection {
+  background: var(--color-brand-subtle);
+  color: var(--color-text-primary);
+}
+
+/* Focus ring — brand blue */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* -------------------------------------------------------------------------
+ * JSON syntax — navy-cool palette (dark) / warm (light)
+ * ----------------------------------------------------------------------- */
+.json-key    { color: #8FAED6; }
+.json-string { color: #C3CBD9; }
+.json-number { color: #B84F3C; }
+.json-bool   { color: #6EAFD9; }
+.json-null   { color: #5F6B85; }
+
+.theme-light .json-key    { color: #00509D; }
+.theme-light .json-string { color: #28292A; }
+.theme-light .json-number { color: #B84F3C; }
+.theme-light .json-bool   { color: #375766; }
+.theme-light .json-null   { color: #828487; }
+
+/* -------------------------------------------------------------------------
+ * Typography helpers — uppercase eyebrows
+ * ----------------------------------------------------------------------- */
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* Tabular figures for numeric UI (token counts, costs, node counts) */
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Workspace-only: soften default font */
+body:not(.theme-light) {
+  letter-spacing: -0.005em;
+}
+
+/* Brand-style primary button mixin via utility class */
+.btn-primary {
+  background: var(--color-accent);
+  color: #FFFFFF;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border-radius: var(--radius-md);
+  transition: background 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, var(--shadow-sm);
+}
+.btn-primary:hover { background: var(--color-accent-hover); }
+.btn-primary:active { transform: translateY(0.5px); }
+
+.btn-brand {
+  background: var(--color-brand);
+  color: #FFFFFF;
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  transition: background 140ms ease;
+}
+.btn-brand:hover { background: var(--color-brand-hover); }
+
+/* Brand-style ghost button */
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+.btn-ghost:hover {
+  border-color: var(--color-brand);
+  color: var(--color-text-primary);
+}
+
+/* Animation */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up {
+  animation: fadeInUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}

@@ -1,0 +1,211 @@
+{
+  "Specification": {
+    "dataPipeline": {
+      "pipelineNodes": [
+        {
+          "metadata": {
+            "description": "Start of data pipeline",
+            "name": "Start"
+          },
+          "outcomes": {
+            "success": "1775672528954"
+          },
+          "code": "START",
+          "id": "start",
+          "inputs": [],
+          "type": "START"
+        },
+        {
+          "metadata": {
+            "description": "End of data pipeline",
+            "name": "End"
+          },
+          "outcomes": {},
+          "code": "END",
+          "id": "end",
+          "inputs": [],
+          "type": "END"
+        },
+        {
+          "metadata": {
+            "name": "Parse Input List"
+          },
+          "outcomes": {
+            "success": "1775672579497"
+          },
+          "code": "PARSE_INPUT_LIST",
+          "id": "1775672528954",
+          "inputs": [
+            {
+              "id": "1775672528955_1",
+              "name": "prompt",
+              "type": "string",
+              "value": "You will receive a comma-separated list of items. Parse it into a JSON array. Input: {{$context.$system.$inputMessage}}. Return only a JSON\n  array of strings, e.g. [\"item1\",\"item2\",\"item3\"]"
+            }
+          ],
+          "type": "LLM"
+        },
+        {
+          "metadata": {
+            "dataPipeline": {
+              "pipelineNodes": [
+                {
+                  "metadata": {
+                    "name": "Start",
+                    "description": "Start of data pipeline"
+                  },
+                  "outcomes": {
+                    "success": "1775672696821"
+                  },
+                  "id": "start_1775672579497",
+                  "code": "START_1775672579497",
+                  "type": "START"
+                },
+                {
+                  "metadata": {
+                    "name": "End",
+                    "description": "End of data pipeline"
+                  },
+                  "id": "end_1775672579497",
+                  "code": "END_1775672579497",
+                  "type": "END"
+                },
+                {
+                  "metadata": {
+                    "name": "Describe Item"
+                  },
+                  "outcomes": {
+                    "success": "end_1775672579497"
+                  },
+                  "code": "DESCRIBE_ITEM",
+                  "id": "1775672696821",
+                  "inputs": [
+                    {
+                      "id": "1775672696823_1",
+                      "name": "prompt",
+                      "type": "string",
+                      "value": " Describe the following item in one sentence: {{$context.$nodes.LOOP_THROUGH_ITEMS.$currentItem}}"
+                    }
+                  ],
+                  "type": "LLM"
+                }
+              ],
+              "rootNode": "start_1775672579497"
+            },
+            "loopType": "SEQUENTIAL",
+            "name": "Loop through items"
+          },
+          "outcomes": {
+            "success": "1775672786309"
+          },
+          "code": "LOOP_THROUGH_ITEMS",
+          "id": "1775672579497",
+          "inputs": [
+            {
+              "id": "1775672579500_1",
+              "name": "collection",
+              "type": "string",
+              "value": "{{$context.$nodes.PARSE_INPUT_LIST.$output}}"
+            }
+          ],
+          "type": "LOOP"
+        },
+        {
+          "metadata": {
+            "name": "Summarize"
+          },
+          "outcomes": {
+            "success": "end"
+          },
+          "code": "SUMMARIZE",
+          "id": "1775672786309",
+          "inputs": [
+            {
+              "id": "1775672786311_1",
+              "name": "prompt",
+              "type": "string",
+              "value": "Summarize all processed items from the loop: {{$context.$nodes.LOOP_THROUGH_ITEMS.$output}}"
+            }
+          ],
+          "type": "LLM"
+        }
+      ],
+      "rootNode": "start",
+      "variables": [],
+      "errorHandlers": [
+        {
+          "type": "EMAIL",
+          "inputs": [
+            {
+              "name": "toList",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "name": "ccList",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "name": "subject",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "name": "body",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        }
+      ]
+    },
+    "jsonSchemaName": "Workflow.spec",
+    "jsonSchemaVersion": "1",
+    "inputs": [],
+    "outputSpecification": " ",
+    "agentsValueMappings": [],
+    "humanApprovalFlag": false,
+    "triggers": [
+      {
+        "type": "REST",
+        "inputs": []
+      }
+    ],
+    "deletedTriggerTypes": [],
+    "chatExpTPFileUploadEnabledFlag": false,
+    "chatExpThirdPartyDetails": []
+  },
+  "dependencies": {
+    "boFunctionNodes": [],
+    "agentNodes": [],
+    "workflowNodes": [],
+    "documentProcessorNodes": [],
+    "ragDocumentToolNodes": [],
+    "toolNodes": [],
+    "externalRestNodes": []
+  },
+  "WorkflowCode": "TEST",
+  "Name": "TEST",
+  "Description": "Test For Loop",
+  "Family": "SCM",
+  "Product": "INVENTORY_MANAGEMENT",
+  "HiddenFlag": false,
+  "UseCaseId": "NA",
+  "SourceWorkflowId": null,
+  "AccessModifier": "public",
+  "StartQuestionOne": null,
+  "StartQuestionTwo": null,
+  "StartQuestionThree": null,
+  "FollowUpPromptEnabledFlag": false,
+  "FollowUpPrompt": "Based on the following conversion: $param.system_context.chat_history generate $param.system_context.number_of_follow_up_questions\nfollow up questions only while strictly adhering to the JSON Schema format mentioned below. Remove the ```json markdown from the output.\nHere is the JSON Schema format the output should adhere to:\n[{\"question\": \"<put first question generated here>\"}, {\"question\": \"<put second question generated here>\"}, {\"question\": \"<put third question generated here>\"}",
+  "Architecture": "data_pipeline",
+  "MaximumInteractions": null,
+  "StartAgentId": null,
+  "agents": [],
+  "agentMappings": [],
+  "partnerMetadata": {
+    "Description": "TEST",
+    "Name": "Mitch Kunar"
+  }
+}

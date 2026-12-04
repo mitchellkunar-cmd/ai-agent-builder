@@ -1,0 +1,171 @@
+{
+  "Specification": {
+    "dataPipeline": {
+      "pipelineNodes": [
+        {
+          "metadata": { "description": "Start of data pipeline", "name": "Start" },
+          "outcomes": { "success": "1773900101000" },
+          "code": "START", "id": "start", "inputs": [], "type": "START"
+        },
+        {
+          "metadata": { "description": "End of data pipeline", "name": "End" },
+          "outcomes": {},
+          "code": "END", "id": "end", "inputs": [], "type": "END"
+        },
+        {
+          "metadata": { "name": "Extract Item Details" },
+          "outcomes": { "success": "1773900102000" },
+          "code": "EXTRACT_ITEM_DETAILS",
+          "id": "1773900101000",
+          "inputs": [{
+            "id": "1773900101000_1", "name": "prompt", "type": "string",
+            "value": "Extract the item number and organization from: {{$context.$system.$inputMessage}}. Return JSON with ItemNumber and OrganizationId fields."
+          }],
+          "outputSpecification": "{\"type\":\"object\",\"properties\":{\"ItemNumber\":{\"type\":\"string\"},\"OrganizationId\":{\"type\":\"string\"}}}",
+          "type": "LLM"
+        },
+        {
+          "metadata": {
+            "name": "Build Inventory Query",
+            "returnType": "object",
+            "sourceCode": "let item = $context.$nodes.EXTRACT_ITEM_DETAILS.$output; let result = {}; result.queryString = \"ItemNumber='\" + item.ItemNumber + \"';OrganizationId=\" + item.OrganizationId; return result;"
+          },
+          "outcomes": { "success": "1773900103000" },
+          "code": "BUILD_INVENTORY_QUERY",
+          "id": "1773900102000",
+          "inputs": [],
+          "outputSpecification": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"result\":{\"type\":\"object\"},\"timeout\":{\"type\":\"boolean\"},\"error\":{\"type\":\"string\"}},\"required\":[\"output\",\"timeout\",\"error\"]}",
+          "type": "CODE"
+        },
+        {
+          "metadata": {
+            "businessObjectCode": "ORA_SCM_INVENTORY_ONHANDBALANCES_MKUN",
+            "functionName": "getall_inventoryOnhandBalances",
+            "name": "Lookup On Hand Balance"
+          },
+          "outcomes": { "success": "1773900104000" },
+          "code": "LOOKUP_ON_HAND_BALANCE",
+          "id": "1773900103000",
+          "inputs": [{
+            "id": "1773900103000_1", "name": "q", "type": "string",
+            "value": "{{$context.$nodes.BUILD_INVENTORY_QUERY.$output.result.queryString}}"
+          }],
+          "outputSpecification": "{}",
+          "type": "BO_FUNCTION"
+        },
+        {
+          "metadata": { "name": "Stock Level Check" },
+          "outcomes": {
+            "true": "1773900105000",
+            "false": "1773900106000"
+          },
+          "code": "STOCK_LEVEL_CHECK",
+          "convergenceTargetId": "end",
+          "id": "1773900104000",
+          "inputs": [{
+            "id": "1773900104000_1", "name": "condition", "type": "string",
+            "value": "{{$context.$nodes.LOOKUP_ON_HAND_BALANCE.$output.items[0].StockingOnhandQuantity}} < 100"
+          }],
+          "type": "CONDITION"
+        },
+        {
+          "metadata": { "name": "Send Reorder Alert", "type": "GENERIC" },
+          "outcomes": { "success": "end" },
+          "code": "SEND_REORDER_ALERT",
+          "id": "1773900105000",
+          "inputs": [
+            { "id": "1773900105000_1", "name": "toList", "type": "string", "value": "buyer@company.com" },
+            { "id": "1773900105000_2", "name": "ccList", "type": "string" },
+            { "id": "1773900105000_3", "name": "subject", "type": "string", "value": "Reorder Alert: {{$context.$nodes.EXTRACT_ITEM_DETAILS.$output.ItemNumber}}" },
+            { "id": "1773900105000_4", "name": "body", "type": "string", "value": "On-hand quantity is below minimum threshold. Current stock: {{$context.$nodes.LOOKUP_ON_HAND_BALANCE.$output.items[0].StockingOnhandQuantity}}. Please initiate reorder." },
+            { "id": "1773900105000_5", "name": "attachments", "type": "object" }
+          ],
+          "type": "EMAIL"
+        },
+        {
+          "metadata": { "name": "Return Adequate Stock" },
+          "outcomes": {},
+          "code": "RETURN_ADEQUATE_STOCK",
+          "convergenceTargetId": "end",
+          "id": "1773900106000",
+          "inputs": [{
+            "id": "1773900106000_1", "name": "returnValue", "type": "string",
+            "value": "STOCK_ADEQUATE"
+          }],
+          "type": "RETURN"
+        }
+      ],
+      "rootNode": "start",
+      "variables": [],
+      "errorHandlers": [
+        {
+          "type": "EMAIL",
+          "inputs": [
+            { "name": "toList", "type": "string", "value": "" },
+            { "name": "ccList", "type": "string", "value": "" },
+            { "name": "subject", "type": "string", "value": "" },
+            { "name": "body", "type": "string", "value": "" }
+          ]
+        }
+      ]
+    },
+    "jsonSchemaName": "Workflow.spec",
+    "jsonSchemaVersion": "1",
+    "inputs": [],
+    "outputSpecification": " ",
+    "agentsValueMappings": [],
+    "humanApprovalFlag": false,
+    "triggers": [{ "type": "REST", "inputs": [] }],
+    "chatExpTPFileUploadEnabledFlag": false,
+    "chatExpThirdPartyDetails": [],
+    "policyIds": []
+  },
+  "dependencies": {
+    "boFunctionNodes": [{
+      "ObjectProperties": {
+        "jsonSchemaName": "SupportedBusinessObject.objectProperties",
+        "jsonSchemaVersion": 1,
+        "tools": [{
+          "bodyTemplate": "",
+          "description": "Get all inventory on-hand balances",
+          "id": 0, "isNew": true,
+          "name": "getall_inventoryOnhandBalances",
+          "operationType": "GET",
+          "parameterDefinitions": [{ "dataType": "string", "description": "Query filter", "id": 1, "isToken": true, "name": "q" }],
+          "resourcePath": "/fscmRestApi/resources/11.13.18.05/inventoryOnhandBalances?q={q}",
+          "resourceType": "ADF_BC_FIXED_QUERY",
+          "sampleQueries": [],
+          "type": "BUS_OBJECT",
+          "useNativeAuthentication": true
+        }]
+      },
+      "ObjectCode": "ORA_SCM_INVENTORY_ONHANDBALANCES_MKUN",
+      "Family": "SCM", "Product": "INVENTORY", "ObjectSource": "ADF_BC",
+      "Category": null,
+      "RestResourcePath": "/fscmRestApi/resources/11.13.18.05/inventoryOnhandBalances",
+      "RestResourceIdentifier": "identifier_not_known",
+      "RestSupportedOperations": "{\"allowedOperations\": {\"GET\": true, \"POST\": true, \"PATCH\": true, \"DELETE\": true}}",
+      "ParentSupptObjectId": null, "MandatoryFlag": false, "SeededFlag": false,
+      "ObjectDisplayName": "Inventory On Hand Balances",
+      "Name": "Inventory On Hand Balances",
+      "Description": "Look up inventory on-hand balance by item and organization",
+      "CreatedBy": "SCM_IMPL",
+      "CreationDate": "2026-04-08T00:00:00.000+00:00"
+    }],
+    "agentNodes": [], "workflowNodes": [], "documentProcessorNodes": [],
+    "ragDocumentToolNodes": [], "toolNodes": [], "externalRestNodes": []
+  },
+  "WorkflowCode": "INVENTORY_REORDER_CHECK_MKUN",
+  "Name": "MKUN Inventory Reorder Check",
+  "Description": "Checks inventory on-hand quantity and triggers reorder alert if below threshold",
+  "Family": "SCM", "Product": "INVENTORY",
+  "HiddenFlag": false, "UseCaseId": "NA", "SourceWorkflowId": null,
+  "AccessModifier": "public",
+  "StartQuestionOne": null, "StartQuestionTwo": null, "StartQuestionThree": null,
+  "FollowUpPromptEnabledFlag": false,
+  "FollowUpPrompt": "Based on the following conversion: $param.system_context.chat_history generate $param.system_context.number_of_follow_up_questions\nfollow up questions only while strictly adhering to the JSON Schema format mentioned below. Remove the ```json markdown from the output.\nHere is the JSON Schema format the output should adhere to:\n[{\"question\": \"\"}, {\"question\": \"\"}, {\"question\": \"\"}",
+  "Architecture": "data_pipeline",
+  "MaximumInteractions": null, "StartAgentId": null,
+  "agents": [], "agentMappings": [],
+  "partnerMetadata": { "Description": "Inventory Reorder Check", "Name": "Mitch Kunar" }
+}

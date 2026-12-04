@@ -1,0 +1,168 @@
+{
+  "Specification": {
+    "dataPipeline": {
+      "pipelineNodes": [
+        {
+          "metadata": { "description": "Start of data pipeline", "name": "Start" },
+          "outcomes": { "success": "1773900201000" },
+          "code": "START", "id": "start", "inputs": [], "type": "START"
+        },
+        {
+          "metadata": { "description": "End of data pipeline", "name": "End" },
+          "outcomes": {},
+          "code": "END", "id": "end", "inputs": [], "type": "END"
+        },
+        {
+          "metadata": { "name": "Extract PO Number" },
+          "outcomes": { "success": "1773900202000" },
+          "code": "EXTRACT_PO_NUMBER",
+          "id": "1773900201000",
+          "inputs": [{
+            "id": "1773900201000_1", "name": "prompt", "type": "string",
+            "value": "Extract the purchase order number from: {{$context.$system.$inputMessage}}. Return JSON with PONumber field."
+          }],
+          "outputSpecification": "{\"type\":\"object\",\"properties\":{\"PONumber\":{\"type\":\"string\"}}}",
+          "type": "LLM"
+        },
+        {
+          "metadata": {
+            "businessObjectCode": "ORA_PRC_PURCHASING_FETCHPOLINES_MKUN",
+            "functionName": "getall_purchaseOrders",
+            "name": "Fetch PO With Lines"
+          },
+          "outcomes": { "success": "1773900203000" },
+          "code": "FETCH_PO_WITH_LINES",
+          "id": "1773900202000",
+          "inputs": [{
+            "id": "1773900202000_1", "name": "q", "type": "string",
+            "value": "OrderNumber='{{$context.$nodes.EXTRACT_PO_NUMBER.$output.PONumber}}'"
+          }],
+          "outputSpecification": "{}",
+          "type": "BO_FUNCTION"
+        },
+        {
+          "metadata": {
+            "name": "Build Lines Array",
+            "returnType": "array",
+            "sourceCode": "let po = $context.$nodes.FETCH_PO_WITH_LINES.$output; let items = po ? po.items : null; let first = items ? items[0] : null; let lines = first ? first.lines : null; return lines ? lines : [];"
+          },
+          "outcomes": { "success": "1773900204000" },
+          "code": "BUILD_LINES_ARRAY",
+          "id": "1773900203000",
+          "inputs": [],
+          "outputSpecification": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"result\":{\"type\":\"object\"},\"timeout\":{\"type\":\"boolean\"},\"error\":{\"type\":\"string\"}},\"required\":[\"output\",\"timeout\",\"error\"]}",
+          "type": "CODE"
+        },
+        {
+          "metadata": { "name": "Loop Through Lines" },
+          "outcomes": {
+            "loop": "1773900205000",
+            "success": "1773900206000"
+          },
+          "code": "LOOP_THROUGH_LINES",
+          "id": "1773900204000",
+          "inputs": [{
+            "id": "1773900204000_1", "name": "list", "type": "string",
+            "value": "{{$context.$nodes.BUILD_LINES_ARRAY.$output.result}}"
+          }],
+          "type": "FOR_LOOP"
+        },
+        {
+          "metadata": { "name": "Validate Line Item" },
+          "outcomes": { "success": "1773900204000" },
+          "code": "VALIDATE_LINE_ITEM",
+          "id": "1773900205000",
+          "inputs": [{
+            "id": "1773900205000_1", "name": "prompt", "type": "string",
+            "value": "Validate this PO line item. Check for completeness and flag issues.\nLine data: {{$context.$nodes.LOOP_THROUGH_LINES.$currentItem}}\nLine index: {{$context.$nodes.LOOP_THROUGH_LINES.$currentItemIndex}}\nReturn JSON with LineNumber, Status (VALID or INVALID), and Issues array."
+          }],
+          "outputSpecification": "{\"type\":\"object\",\"properties\":{\"LineNumber\":{\"type\":\"number\"},\"Status\":{\"type\":\"string\"},\"Issues\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}}}",
+          "type": "LLM"
+        },
+        {
+          "metadata": { "name": "Summarize Validation" },
+          "outcomes": { "success": "end" },
+          "code": "SUMMARIZE_VALIDATION",
+          "id": "1773900206000",
+          "inputs": [{
+            "id": "1773900206000_1", "name": "prompt", "type": "string",
+            "value": "Summarize the PO line validation results. Loop output contains each line's validation: {{$context.$nodes.LOOP_THROUGH_LINES.$output}}\nProvide a summary of valid vs invalid lines and list all issues found."
+          }],
+          "outputSpecification": " ",
+          "type": "LLM"
+        }
+      ],
+      "rootNode": "start",
+      "variables": [],
+      "errorHandlers": [
+        {
+          "type": "EMAIL",
+          "inputs": [
+            { "name": "toList", "type": "string", "value": "" },
+            { "name": "ccList", "type": "string", "value": "" },
+            { "name": "subject", "type": "string", "value": "" },
+            { "name": "body", "type": "string", "value": "" }
+          ]
+        }
+      ]
+    },
+    "jsonSchemaName": "Workflow.spec",
+    "jsonSchemaVersion": "1",
+    "inputs": [],
+    "outputSpecification": " ",
+    "agentsValueMappings": [],
+    "humanApprovalFlag": false,
+    "triggers": [{ "type": "REST", "inputs": [] }],
+    "chatExpTPFileUploadEnabledFlag": false,
+    "chatExpThirdPartyDetails": [],
+    "policyIds": []
+  },
+  "dependencies": {
+    "boFunctionNodes": [{
+      "ObjectProperties": {
+        "jsonSchemaName": "SupportedBusinessObject.objectProperties",
+        "jsonSchemaVersion": 1,
+        "tools": [{
+          "bodyTemplate": "",
+          "description": "Get all purchase orders with line items",
+          "id": 0, "isNew": true,
+          "name": "getall_purchaseOrders",
+          "operationType": "GET",
+          "parameterDefinitions": [{ "dataType": "string", "description": "Query filter", "id": 1, "isToken": true, "name": "q" }],
+          "resourcePath": "/fscmRestApi/resources/11.13.18.05/purchaseOrders?q={q}&expand=lines",
+          "resourceType": "ADF_BC_FIXED_QUERY",
+          "sampleQueries": [],
+          "type": "BUS_OBJECT",
+          "useNativeAuthentication": true
+        }]
+      },
+      "ObjectCode": "ORA_PRC_PURCHASING_FETCHPOLINES_MKUN",
+      "Family": "PRC", "Product": "PURCHASING", "ObjectSource": "ADF_BC",
+      "Category": null,
+      "RestResourcePath": "/fscmRestApi/resources/11.13.18.05/purchaseOrders",
+      "RestResourceIdentifier": "identifier_not_known",
+      "RestSupportedOperations": "{\"allowedOperations\": {\"GET\": true, \"POST\": true, \"PATCH\": true, \"DELETE\": true}}",
+      "ParentSupptObjectId": null, "MandatoryFlag": false, "SeededFlag": false,
+      "ObjectDisplayName": "Fetch PO With Lines",
+      "Name": "Fetch PO With Lines",
+      "Description": "Fetch purchase order with expanded line items",
+      "CreatedBy": "SCM_IMPL",
+      "CreationDate": "2026-04-08T00:00:00.000+00:00"
+    }],
+    "agentNodes": [], "workflowNodes": [], "documentProcessorNodes": [],
+    "ragDocumentToolNodes": [], "toolNodes": [], "externalRestNodes": []
+  },
+  "WorkflowCode": "PO_LINE_VALIDATOR_MKUN",
+  "Name": "MKUN PO Line Item Validator",
+  "Description": "Loops through PO line items and validates each for completeness",
+  "Family": "PRC", "Product": "PURCHASING",
+  "HiddenFlag": false, "UseCaseId": "NA", "SourceWorkflowId": null,
+  "AccessModifier": "public",
+  "StartQuestionOne": null, "StartQuestionTwo": null, "StartQuestionThree": null,
+  "FollowUpPromptEnabledFlag": false,
+  "FollowUpPrompt": "Based on the following conversion: $param.system_context.chat_history generate $param.system_context.number_of_follow_up_questions\nfollow up questions only while strictly adhering to the JSON Schema format mentioned below. Remove the ```json markdown from the output.\nHere is the JSON Schema format the output should adhere to:\n[{\"question\": \"\"}, {\"question\": \"\"}, {\"question\": \"\"}",
+  "Architecture": "data_pipeline",
+  "MaximumInteractions": null, "StartAgentId": null,
+  "agents": [], "agentMappings": [],
+  "partnerMetadata": { "Description": "PO Line Item Validator", "Name": "Mitch Kunar" }
+}
