@@ -1,6 +1,6 @@
-# AI Agent Builder
+# AIAS Workflow Builder Platform
 
-A web app that turns a plain-English description of a business process into an AI agent that can be imported into Oracle Fusion Cloud's AI Agent Studio. It can also debug an agent that won't import or run, and help scope ideas before anyone builds anything.
+A Next.js, TypeScript and React product on the Claude API that turns a plain-English description of a business process into an AI agent that can be imported into Oracle Fusion Cloud's AI Agent Studio. It can also debug an agent that won't import or run, and help scope ideas before anyone builds anything.
 
 ## The problem
 
@@ -33,8 +33,8 @@ The system prompt is cached, so the large knowledge base doesn't get billed in f
 
 ## Stack
 
-- Next.js 15, React 19 and Tailwind, deployed on Vercel
-- Claude API through the Anthropic SDK, with streaming responses. You can switch between Opus, Sonnet and Haiku, and each response shows its token cost.
+- Next.js 15, TypeScript, React 19 and Tailwind, deployed on Vercel
+- Claude API through the Anthropic SDK, with streaming responses and prompt caching. Tasks are routed across models: Haiku handles debugging and ideation, Sonnet handles chat, and builds run on Sonnet by default with Opus or Haiku selectable. Each response shows its token cost.
 - Redis for saved sessions and build history
 - Password-protected workspace
 
