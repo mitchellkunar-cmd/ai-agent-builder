@@ -15,9 +15,10 @@ export function validateWorkflowJson(json: string): ValidationResult {
     return { valid: false, errors: ["Invalid JSON"], warnings: [] };
   }
 
-  const nodes = parsed.Specification?.dataPipeline?.pipelineNodes || [];
-  const boDeps = parsed.dependencies?.boFunctionNodes || [];
+  const nodes = parsed?.Specification?.dataPipeline?.pipelineNodes || [];
+  const boDeps = parsed?.dependencies?.boFunctionNodes || [];
 
+  if (!Array.isArray(nodes)) { errors.push("Specification.dataPipeline.pipelineNodes is not an array"); return { valid: false, errors, warnings }; }
   if (nodes.length === 0) { errors.push("No pipeline nodes found"); return { valid: false, errors, warnings }; }
 
   const nodeMap = new Map<string, { code: string; type: string; outcomes: Record<string, string>; id: string }>();
@@ -25,6 +26,7 @@ export function validateWorkflowJson(json: string): ValidationResult {
 
   for (const n of nodes) {
     nodeMap.set(n.id, n);
+    if (!n.code) errors.push(`Node "${n.id}" missing code`);
     if (nodeCodes.has(n.code)) errors.push(`Duplicate node code: ${n.code}`);
     nodeCodes.add(n.code);
   }
@@ -39,8 +41,30 @@ export function validateWorkflowJson(json: string): ValidationResult {
       if (targetId && !nodeMap.has(targetId as string)) {
         errors.push(`Node "${n.code}" outcome "${label}" points to non-existent node ID: ${targetId}`);
       }
+      if (n.type === "SWITCH" && !targetId) {
+        errors.push(`Switch node "${n.code}" case "${label}" has no target node`);
+      }
     }
   }
+
+  // Check outcome targets inside LOOP bodies (recursively). Body references resolve against the
+  // body's own nodes plus the inner START/END ids start_<loopId> and end_<loopId>.
+  function checkLoopBodies(levelNodes: { id: string; code: string; type: string; outcomes?: Record<string, string>; metadata?: { dataPipeline?: { pipelineNodes?: unknown } } }[]) {
+    for (const loop of levelNodes) {
+      const body = loop.type === "LOOP" ? loop.metadata?.dataPipeline?.pipelineNodes : undefined;
+      if (!Array.isArray(body)) continue;
+      const bodyIds = new Set<string>([`start_${loop.id}`, `end_${loop.id}`, ...body.map((bn: { id: string }) => bn.id)]);
+      for (const bn of body) {
+        for (const [label, targetId] of Object.entries(bn.outcomes || {})) {
+          if (targetId && !bodyIds.has(targetId as string)) {
+            errors.push(`Node "${bn.code}" in loop "${loop.code}" outcome "${label}" points to non-existent node ID: ${targetId}`);
+          }
+        }
+      }
+      checkLoopBodies(body);
+    }
+  }
+  checkLoopBodies(nodes);
 
   // Check convergenceTargetId on Switch/Condition/Return
   for (const n of nodes) {
@@ -203,7 +227,7 @@ export function validateWorkflowJson(json: string): ValidationResult {
 
   // Check node codes are UPPER_SNAKE_CASE
   for (const n of nodes) {
-    if (n.code !== "START" && n.code !== "END" && n.code !== n.code.toUpperCase()) {
+    if (typeof n.code === "string" && n.code !== "START" && n.code !== "END" && n.code !== n.code.toUpperCase()) {
       warnings.push(`Node code "${n.code}" is not UPPER_SNAKE_CASE`);
     }
   }

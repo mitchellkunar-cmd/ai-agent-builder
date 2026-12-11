@@ -49,7 +49,9 @@ export function fixWorkflowJson(json: string): string {
             let body = bodyMatch[1].trim();
             body = body.replace(/input\.pipelineData\[['"]([^'"]+)['"]\]/g, (_: string, id: string) => {
               const ref = nodes.find((nd: { id: string }) => nd.id === id);
-              const refCode = ref ? toUpperSnake(ref.label || ref.metadata?.name || ref.code || "") : "UNKNOWN";
+              // Use the node's actual code; a node later in the array may not have had its missing
+              // code derived yet, so derive it the same way the missing-code fix above does.
+              const refCode = ref ? (ref.code || toUpperSnake(ref.label || ref.metadata?.name || "")) : "UNKNOWN";
               return `$context.$nodes.${refCode}.$output`;
             });
             body = body.replace(/\n/g, " ").replace(/\s+/g, " ").trim();

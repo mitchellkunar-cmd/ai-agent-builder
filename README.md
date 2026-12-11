@@ -19,7 +19,7 @@ I hit all of these building agents against real systems. This app captures those
 | **Ideate** | Talk through a business problem. The app suggests which agent pattern fits and what data it would need. |
 | **Chat** | Ask questions about AI Agent Studio itself. |
 
-Each generated file passes through an automatic fixer and a validator before you see it. Both are covered by a 142-test Vitest suite in `tests/`. The fixer corrects common mistakes, such as missing node codes or wrong output schemas. The validator checks the structure: start and end nodes, duplicate codes, every branch wired up, loop and approval settings.
+Each generated file passes through an automatic fixer and a validator before you see it. Both are covered by a 148-test Vitest suite in `tests/`. The fixer corrects common mistakes, such as missing node codes or wrong output schemas. The validator checks the structure: start and end nodes, duplicate codes, every branch wired up, loop and approval settings.
 
 ## How it stays grounded
 
@@ -68,7 +68,7 @@ test-imports/         real AI Agent Studio exports used as reference
 ## Limitations and what I'd change
 
 - **No public demo.** The workspace is password-protected because every request spends Claude API credits. A rate-limited demo account would make it easier to evaluate.
-- **The validator checks structure, not behavior.** A file that passes is structurally sound, but the validator doesn't yet check inside loop bodies or catch empty switch targets (both have pending tests), and whether the agent gives good answers still has to be tested in AI Agent Studio.
+- **The validator checks structure, not behavior.** A file that passes is structurally sound, including the steps nested inside loops, but whether the agent gives good answers still has to be tested in AI Agent Studio.
 - **Some setup can't be imported.** Variables, triggers, the model choice and security roles don't come across in AI Agent Studio's import format, so the app generates a checklist for those steps instead.
 - **The knowledge base is tied to Oracle's releases.** The field index and import rules reflect the releases they were tested on and need refreshing as AI Agent Studio changes.
 

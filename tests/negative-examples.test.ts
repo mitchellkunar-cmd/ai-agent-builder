@@ -114,11 +114,13 @@ describe('WRONG: Missing "code" field, using "label" instead', () => {
     expect(validate(fix(broken()))).toEqual(CLEAN);
   });
 
-  // KNOWN BUG: validateWorkflowJson throws "Cannot read properties of undefined (reading
-  // 'toUpperCase')" in its UPPER_SNAKE_CASE check when a node has no code. It should return a
-  // result like it does for every other malformed workflow.
-  it.fails("is reported by the validator instead of crashing it", () => {
+  // Regression: validateWorkflowJson used to throw "Cannot read properties of undefined (reading
+  // 'toUpperCase')" in its UPPER_SNAKE_CASE check when a node had no code.
+  it("is reported by the validator instead of crashing it", () => {
     expect(() => validate(broken())).not.toThrow();
+    const result = validate(broken());
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain('Node "1773900001000" missing code');
   });
 });
 

@@ -311,13 +311,12 @@ describe("fixWorkflowJson then validateWorkflowJson (the app's build pipeline)",
   });
 });
 
-// Asserts the correct behavior and currently FAILS, so it is marked `it.fails`. When the fixer
-// is fixed, Vitest reports this test as failing: remove `.fails` then.
-describe("fixWorkflowJson: known bug", () => {
-  // The pipelineData rewrite builds the reference from the referenced node's metadata.name
-  // (ref.label || ref.metadata?.name || ref.code), so it only works when the name happens to
+// Regression test for a fixer bug that used to be marked `it.fails`.
+describe("fixWorkflowJson: pipelineData references", () => {
+  // The pipelineData rewrite used to build the reference from the referenced node's metadata.name
+  // (ref.label || ref.metadata?.name || ref.code), so it only worked when the name happened to
   // snake-case to the code. $context.$nodes.<X> must use the node's code.
-  it.fails("rewrites pipelineData references to the referenced node's code, not its name", () => {
+  it("rewrites pipelineData references to the referenced node's code, not its name", () => {
     const wf = golden2();
     nodeByCode(wf, "CLASSIFY_SEVERITY").metadata!.name = "Classify ticket severity";
     nodeByCode(wf, "CHECK_APPROVAL").metadata!.sourceCode =

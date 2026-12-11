@@ -348,20 +348,75 @@ describe("validateWorkflowJson: BO, CODE, EMAIL, HUMAN and RUN_IN_PARALLEL nodes
   });
 });
 
-// Each test below asserts the correct behavior and currently FAILS because of a validator gap,
-// so it is marked `it.fails`. When the validator is fixed, Vitest reports the test as failing:
-// remove `.fails` then. See the report that accompanied this suite for details.
-describe("validateWorkflowJson: known gaps", () => {
-  it.fails("flags a SWITCH case whose target is left empty", () => {
+// Regression tests for validator gaps that used to be marked `it.fails`.
+describe("validateWorkflowJson: formerly known gaps", () => {
+  it("flags a SWITCH case whose target is left empty", () => {
     const wf = wrapGoldenExample(GOLDEN_EXAMPLE_BRANCHING);
     nodeByCode(wf, "SEVERITY_ROUTE").outcomes!.MEDIUM = "";
-    expect(validate(wf).valid).toBe(false);
+    const result = validate(wf);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain('Switch node "SEVERITY_ROUTE" case "MEDIUM" has no target node');
   });
 
-  it.fails("flags a node inside a LOOP body that points to a node that does not exist", () => {
+  it("flags a SWITCH case whose target is null", () => {
+    const wf = wrapGoldenExample(GOLDEN_EXAMPLE_BRANCHING);
+    (nodeByCode(wf, "SEVERITY_ROUTE").outcomes as Record<string, unknown>).MEDIUM = null;
+    const result = validate(wf);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain('Switch node "SEVERITY_ROUTE" case "MEDIUM" has no target node');
+  });
+
+  it("flags a node inside a LOOP body that points to a node that does not exist", () => {
     const { wf, loop } = loopExport();
     const body = loop.metadata!.dataPipeline!.pipelineNodes.find((n) => n.code === "DESCRIBE_ITEM")!;
     body.outcomes = { success: "1775672999999" };
-    expect(validate(wf).valid).toBe(false);
+    expect(validate(wf)).toEqual({
+      valid: false,
+      errors: [
+        'Node "DESCRIBE_ITEM" in loop "LOOP_THROUGH_ITEMS" outcome "success" points to non-existent node ID: 1775672999999',
+      ],
+      warnings: [],
+    });
+  });
+
+  it("flags a LOOP body node that points to a top-level node instead of the inner END", () => {
+    const { wf, loop } = loopExport();
+    const body = loop.metadata!.dataPipeline!.pipelineNodes.find((n) => n.code === "DESCRIBE_ITEM")!;
+    body.outcomes = { success: "end" };
+    expect(validate(wf).errors).toEqual([
+      'Node "DESCRIBE_ITEM" in loop "LOOP_THROUGH_ITEMS" outcome "success" points to non-existent node ID: end',
+    ]);
+  });
+
+  it(`accepts LOOP body references to the inner start_${LOOP_ID} and end_${LOOP_ID} ids`, () => {
+    const { wf, loop } = loopExport();
+    const body = loop.metadata!.dataPipeline!.pipelineNodes;
+    expect(body.find((n) => n.code === "DESCRIBE_ITEM")!.outcomes).toEqual({ success: `end_${LOOP_ID}` });
+    expect(validate(wf)).toEqual(CLEAN);
+  });
+});
+
+describe("validateWorkflowJson: malformed input does not throw", () => {
+  it("reports JSON null as having no pipeline nodes", () => {
+    expect(validateWorkflowJson("null")).toEqual({ valid: false, errors: ["No pipeline nodes found"], warnings: [] });
+  });
+
+  it("reports pipelineNodes that is not an array", () => {
+    const expected = {
+      valid: false,
+      errors: ["Specification.dataPipeline.pipelineNodes is not an array"],
+      warnings: [],
+    };
+    for (const value of [{ start: {} }, "start", 42, true]) {
+      const { wf } = loopExport();
+      (wf.Specification.dataPipeline as Record<string, unknown>).pipelineNodes = value;
+      expect(validate(wf)).toEqual(expected);
+    }
+  });
+
+  it("reports a node with no code instead of crashing", () => {
+    const { wf } = loopExport();
+    delete nodeByCode(wf, "SUMMARIZE").code;
+    expect(validate(wf)).toEqual({ valid: false, errors: ['Node "1775672786309" missing code'], warnings: [] });
   });
 });
