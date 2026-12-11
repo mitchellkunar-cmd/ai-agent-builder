@@ -17,15 +17,15 @@ I hit all of these building agents against real systems. This app captures those
 | **Ideate** | Talk through a business problem. The app suggests which agent pattern fits and what data it would need. |
 | **Chat** | Ask questions about AI Agent Studio itself. |
 
-Each generated file passes through an automatic fixer and a validator before you see it. The fixer corrects common mistakes, such as missing node codes or wrong output schemas. The validator checks the structure: start and end nodes, duplicate codes, every branch wired up, loop and approval settings.
+Each generated file passes through an automatic fixer and a validator before you see it. Both are covered by a 142-test Vitest suite in `tests/`. The fixer corrects common mistakes, such as missing node codes or wrong output schemas. The validator checks the structure: start and end nodes, duplicate codes, every branch wired up, loop and approval settings.
 
 ## How it stays grounded
 
-The model doesn't work from memory. Every request is built on a curated knowledge base, all of it tested against a live AI Agent Studio environment:
+The model doesn't work from memory. Every request is built on a curated knowledge base, all of it tested against a live AI Agent Studio environment. Retrieval is vectorless and structured: the app looks up exact resources and field names in an index instead of running a similarity search over embeddings. A field name either exists or it doesn't, so an exact lookup is more reliable here than "close enough" matches.
 
 - **A field index of 2,632 Fusion REST resources and about 77,000 field names**, taken from Fusion's REST API metadata. The model can only reference fields that actually exist.
 - **Six known-good example agents** from real exports. Together they cover branching, approvals, loops, parallel steps and retrieval.
-- **13 wrong-and-right pairs** showing mistakes the model tends to make.
+- **14 wrong-and-right pairs** showing mistakes the model tends to make.
 - **8 import rules and the save and runtime constraints** found through testing, such as which code syntax is blocked and how loop containers must be nested.
 - **Agentic-apps guidance that loads only when it's needed.** It adds about 14,000 tokens, so it's included only when the request mentions agentic apps.
 
@@ -62,6 +62,17 @@ src/lib/              system prompts, workflow fixer and validator, Redis store
 src/components/       chat, JSON viewer, workflow visualizer, history
 test-imports/         real AI Agent Studio exports used as reference
 ```
+
+## Limitations and what I'd change
+
+- **No public demo.** The workspace is password-protected because every request spends Claude API credits. A rate-limited demo account would make it easier to evaluate.
+- **The validator checks structure, not behavior.** A file that passes is structurally sound, but the validator doesn't yet check inside loop bodies or catch empty switch targets (both have pending tests), and whether the agent gives good answers still has to be tested in AI Agent Studio.
+- **Some setup can't be imported.** Variables, triggers, the model choice and security roles don't come across in AI Agent Studio's import format, so the app generates a checklist for those steps instead.
+- **The knowledge base is tied to Oracle's releases.** The field index and import rules reflect the releases they were tested on and need refreshing as AI Agent Studio changes.
+
+## License
+
+[MIT](LICENSE)
 
 ## Related
 
