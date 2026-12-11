@@ -1,5 +1,7 @@
 # AIAS Workflow Builder Platform
 
+[![CI](https://github.com/mitchellkunar-cmd/aias-workflow-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/mitchellkunar-cmd/aias-workflow-builder/actions/workflows/ci.yml)
+
 A Next.js, TypeScript and React product on the Claude API that turns a plain-English description of a business process into an AI agent that can be imported into Oracle Fusion Cloud's AI Agent Studio. It can also debug an agent that won't import or run, and help scope ideas before anyone builds anything.
 
 ## The problem
